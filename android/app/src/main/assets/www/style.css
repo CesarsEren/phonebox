@@ -5098,21 +5098,21 @@ body.controls-top #minBtn { bottom: auto; top: max(28px, calc(env(safe-area-inse
 .stack-dots.stack-tabs .stack-pause { display: none; }
 /* mando-cesar: systrio */
 .w-systrio { padding: 8px; }
-.st3-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 100%; }
+.st3-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 100%; }
 .st3-tile { --c: var(--cpu); position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  padding: 8px 10px; border-radius: 12px; background: rgba(var(--card-rgb), .06); overflow: hidden; min-width: 0; }
-.st3-ram { --c: var(--ram); } .st3-disk { --c: var(--disk); }
+  padding: 8px 8px; border-radius: 12px; background: rgba(var(--card-rgb), .06); overflow: hidden; min-width: 0; }
+.st3-gpu { --c: var(--gpu); } .st3-ram { --c: var(--ram); } .st3-disk { --c: var(--disk); }
 .st3-l { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--c); }
-.st3-v { font-size: 26px; font-weight: 600; line-height: 1.05; }
+.st3-v { font-size: 22px; font-weight: 600; line-height: 1.05; }
 .st3-v small { font-size: 12px; color: var(--muted); margin-inline-start: 2px; }
-.st3-s { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st3-s { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st3-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(var(--card-rgb), .08); }
 .st3-fill { display: block; height: 100%; background: var(--c); transition: width .4s ease; }
 /* mando-cesar: the "slate" theme restyled as Automatico.pe (the agent only accepts its own theme ids) — navy #1A1F3A and green #4FB680 */
 body[data-theme="slate"] {
   --bg: #12162b; --card-rgb: 160, 175, 235; --card-alpha: .07; --card-hi: rgba(160, 175, 235, 0.11);
   --line: rgba(79, 182, 128, 0.16); --text: #eef1fb; --muted: #9aa3c7; --dim: #6b7499;
-  --cpu: #4FB680; --ram: #8fa2ff; --disk: #c7cfe8; --ambient: 79, 182, 128;
+  --cpu: #4FB680; --gpu: #f2c14e; --ram: #8fa2ff; --disk: #c7cfe8; --ambient: 79, 182, 128;
 }
 body[data-theme="slate"]::before {
   background: radial-gradient(120% 90% at 0% 0%, rgba(79, 182, 128, .10), transparent 55%),
@@ -5120,3 +5120,14 @@ body[data-theme="slate"]::before {
 }
 body[data-theme="slate"] .card { border-radius: 16px; border: 1px solid var(--line); }
 body[data-theme="slate"] .w-title { color: #4FB680; }
+/* mando-cesar: frontapp */
+.w-frontapp { padding: 10px 12px 26px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+.w-frontapp .w-title { display: none; }
+.fa-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fa-cls { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fa-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 4px; min-height: 0; }
+.fa-cell { background: rgba(var(--card-rgb), .06); border-radius: 10px; padding: 4px 8px; min-width: 0; }
+.fa-l { font-size: 9px; font-weight: 700; letter-spacing: .12em; color: var(--cpu); }
+.fa-cell + .fa-cell .fa-l { color: var(--ram); }
+.fa-v { font-size: 18px; font-weight: 600; white-space: nowrap; }
+.fa-v small { font-size: 10px; color: var(--muted); margin-inline-start: 2px; }

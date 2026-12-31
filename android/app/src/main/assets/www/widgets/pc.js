@@ -3560,8 +3560,8 @@ W.systrio = {
       const el = h('div', 'st3-tile ' + cls, h('div', 'st3-l', label), v, s, h('div', 'st3-bar', bar));
       return { el, v, s, bar };
     };
-    const cpu = tile('st3-cpu', 'CPU'), ram = tile('st3-ram', 'RAM'), disk = tile('st3-disk', 'DISCO');
-    box.append(h('div', 'st3-row', cpu.el, ram.el, disk.el));
+    const cpu = tile('st3-cpu', 'CPU'), gpu = tile('st3-gpu', 'GPU'), ram = tile('st3-ram', 'RAM'), disk = tile('st3-disk', 'DISCO');
+    box.append(h('div', 'st3-row', cpu.el, gpu.el, ram.el, disk.el));
     const set = (t, pct, sub) => {
       const ok = pct != null && isFinite(pct);
       t.v.replaceChildren(ok ? String(Math.round(pct)) : '–', h('small', null, ok ? '%' : ''));
@@ -3572,10 +3572,33 @@ W.systrio = {
       update() {
         const pc = D.state?.pc || {};
         set(cpu, pc.cpu, pc.cpuTemp != null ? Math.round(pc.cpuTemp) + '°C' : '');
+        const g = pc.gpu || (pc.gpus || [])[0];
+        set(gpu, g?.util, g ? (g.temp != null ? Math.round(g.temp) + '°C' : '')
+          + (g.vramTotal ? `${g.temp != null ? ' · ' : ''}${r1(g.vramUsed)}/${Math.round(g.vramTotal)} GB` : '') || (g.integrated ? 'integrada' : '') : '');
         set(ram, pc.ramTotalGb ? (pc.ramUsedGb / pc.ramTotalGb) * 100 : null,
           pc.ramTotalGb ? `${Math.round(pc.ramUsedGb)}/${Math.round(pc.ramTotalGb)} GB` : '');
         const d = (pc.disks || []).find((x) => x.isSystem) || (pc.disks || [])[0];
         set(disk, d?.totalGb ? (d.usedGb / d.totalGb) * 100 : null, d?.totalGb ? `${Math.round(d.totalGb - d.usedGb)} GB libres` : '');
+      },
+    };
+  },
+};
+
+// mando-cesar: the app in front on the computer (pushed as "frontapp" by pb-taskbar): its CPU and memory, children included.
+W.frontapp = {
+  needs: ['push', 'state'],
+  create(box) {
+    const name = h('div', 'fa-name'), cls = h('div', 'fa-cls'), cpu = h('div', 'fa-v'), mem = h('div', 'fa-v');
+    box.append(h('div', 'w-title', 'App activa'), name, cls,
+      h('div', 'fa-row', h('div', 'fa-cell', h('div', 'fa-l', 'CPU'), cpu), h('div', 'fa-cell', h('div', 'fa-l', 'RAM'), mem)));
+    return {
+      update() {
+        const v = D.push?.frontapp?.data?.value;
+        if (!v) { name.textContent = '–'; cls.textContent = 'Sin datos de la app activa'; cpu.textContent = mem.textContent = '–'; return; }
+        name.textContent = String(v.t || '').replace(/^[◐◑◒◓●•✳·*\s]+/, '').replace(/\s+[-—–]\s+(Google Chrome|Konsole|Visual Studio Code)$/, '');
+        cls.textContent = v.c || '';
+        cpu.replaceChildren(String(v.cpu ?? '–'), h('small', null, '%'));
+        mem.replaceChildren(v.mem >= 1024 ? (v.mem / 1024).toFixed(1) : String(v.mem ?? '–'), h('small', null, v.mem >= 1024 ? ' GB' : ' MB'));
       },
     };
   },

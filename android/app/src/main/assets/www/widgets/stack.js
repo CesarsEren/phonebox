@@ -320,6 +320,16 @@ W.stack = {
       }, true);
     }
 
+    // mando-cesar: options.tapCycle — a tap anywhere on the card shows the next one
+    if (o.tapCycle && children.length > 1) {
+      box.addEventListener('click', (e) => {
+        if (e.target.closest('.stack-dots, button, a, input')) return;
+        haptic();
+        step('next');
+        resetTimer();
+      });
+    }
+
     // Vertical swipes cycle the stack; horizontal swipes remain page navigation.
     wrap.style.touchAction = 'pan-x';
     let startX = 0, startY = 0, startT = 0, swiping = false;
