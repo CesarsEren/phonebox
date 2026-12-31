@@ -2946,8 +2946,29 @@ W.pcswitch = {
         sub.textContent = '';
         return;
       }
+      if (o.toggle) {
+        // One button: the computer in use (its own icon and colour); a tap moves to the next paired one, round and round.
+        const i = Math.max(0, pcs.findIndex((pc) => pc.active));
+        const cur = pcs[i], next = pcs[(i + 1) % pcs.length];
+        const b = h('button', 'ov-pc on pcs-toggle', cur.icon ? emo(cur.icon, 'm') : icon('monitor', 'm'),
+          h('span', 'pcs-name', cur.name || t('panel.computer')), h('span', 'pcs-arrow', '⇄'));
+        if (/^#[0-9a-f]{6}$/i.test(cur.color || '')) {
+          b.style.setProperty('--ambient', [1, 3, 5].map((k) => parseInt(cur.color.slice(k, k + 2), 16)).join(', '));
+          b.classList.add('pc-tint');
+        }
+        b.title = next.name || '';
+        b.addEventListener('click', (e) => { e.stopPropagation(); switchPc(next); });
+        if (usb) {
+          // the cable decides which computer the panel uses, and the phone can't tell which one that is
+          const u = h('button', 'ov-pc pcs-toggle', '🔌', h('span', 'pcs-name', tp('USB')));
+          u.disabled = true;
+          row.replaceChildren(u);
+        } else row.replaceChildren(b);
+        sub.textContent = '';
+        return;
+      }
       row.replaceChildren(...pcs.map((pc) => {
-        const b = h('button', 'ov-pc' + (pc.active && !usb ? ' on' : ''), icon('monitor', 'm'), pc.name || t('panel.computer'));
+        const b = h('button', 'ov-pc' + (pc.active && !usb ? ' on' : ''), pc.icon ? emo(pc.icon, 'm') : icon('monitor', 'm'), pc.name || t('panel.computer'));
         b.disabled = usb;
         b.addEventListener('click', (e) => { e.stopPropagation(); switchPc(pc); });
         return b;

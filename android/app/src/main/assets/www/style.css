@@ -5076,3 +5076,9 @@ body.controls-top #minBtn { bottom: auto; top: max(28px, calc(env(safe-area-inse
 .md blockquote { padding-inline-start: 8px; border-inline-start: 2px solid var(--line); color: var(--muted); }
 .md table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0 0 6px; }
 .md th, .md td { border: 1px solid var(--line); padding: 3px 6px; text-align: start; }
+/* pcswitch "toggle": one compact button that cycles through the paired computers */
+.pcs-row .pcs-toggle { width: 100%; justify-content: center; display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 12px; }
+.pcs-toggle .pcs-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pcs-toggle .pcs-arrow { opacity: .7; margin-inline-start: auto; }
+.w-pcswitch:has(.pcs-toggle) { padding: 6px 8px; gap: 2px; }
+.w-pcswitch:has(.pcs-toggle) .pcs-sub { font-size: 10px; text-align: center; }

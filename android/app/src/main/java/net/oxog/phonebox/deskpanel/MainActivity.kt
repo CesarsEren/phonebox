@@ -730,7 +730,7 @@ class MainActivity : Activity(), SensorEventListener {
             // compiled code cache instead of recompiling ~8 MB of script at every launch (#1652). A stale file can
             // never answer for a new APK: clearStalePanelCache() drops the cache whenever the app version changes.
             cacheMode = WebSettings.LOAD_DEFAULT
-            textZoom = 100
+            textZoom = 85 // mando-cesar: smaller text on the 6.5" phone
             // the panel is http, so a plain http page in a frame is not mixed content; this only matters for an
             // https page that loads http parts
             mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
