@@ -184,7 +184,8 @@ W.camera = {
       } finally {
         running = false;
         // out of sight: the agent stops the camera soon, so don't keep its last picture for when the widget comes back
-        if (!visible()) { clear(); say(t('w.camera.starting')); }
+        // (a live video keeps its place: nothing would take the note off it again)
+        if (!visible() && !videoLive) { clear(); say(t('w.camera.starting')); }
       }
     };
 

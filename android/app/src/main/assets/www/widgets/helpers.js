@@ -1,4 +1,4 @@
-import { $, API, LOCALE, PANEL_HEADERS, PREVIEW, cfg, h, highContrast, ringSvg, safeFetch, sizeCanvas, store } from '../main.js';
+import { $, API, LOCALE, PANEL_HEADERS, PREVIEW, cfg, h, highContrast, idle, ringSvg, safeFetch, sizeCanvas, store } from '../main.js';
 
 // ---------------------------------------------------------------- more widgets: helpers
 /**
@@ -178,11 +178,11 @@ export function cachedDaily(key, url, responseType = 'json', validate = null) {
   return inflight[key];
 }
 
-/** Calls load() now and then every intervalMs while the widget is on a visible page. */
+/** Calls load() now and then every intervalMs while the widget is on a visible page, and not while the panel is paused or hidden. */
 export function every(intervalMs, load, retryMs = 60_000) {
   let next = 0;
   return () => {
-    if (Date.now() < next) return;
+    if (idle() || Date.now() < next) return;
     next = Date.now() + intervalMs;
     // a load that returns false failed (offline, service down): try again soon, not after the whole interval
     Promise.resolve(load()).then((ok) => { if (ok === false) next = Math.min(next, Date.now() + retryMs); }, () => {});
