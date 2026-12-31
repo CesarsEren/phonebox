@@ -40,7 +40,8 @@ export function parseWidgets(raw) {
         type: String(item.type).trim(),
         options: item.options || {},
         enabled: item.enabled !== false && item.active !== false,
-        attentionOnly: item.attentionOnly === true && canAsk(item.type, item.options)
+        attentionOnly: item.attentionOnly === true && canAsk(item.type, item.options),
+        label: typeof item.label === 'string' ? item.label : ''
       };
     }
     const str = String(item).trim();
@@ -255,9 +256,11 @@ W.stack = {
     }
 
     if (o.showDots !== false && children.length > 1) {
-      dots = h('nav', 'stack-dots');
+      dots = h('nav', 'stack-dots' + (o.tabs ? ' stack-tabs' : ''));
+      if (o.tabs) box.classList.add('stack-tabbed');
       children.forEach((c, idx) => {
-        const dot = h('button', 'stack-dot');
+        // mando-cesar: with "tabs" each card gets a named tab at the top instead of a dot
+        const dot = h('button', 'stack-dot', o.tabs ? (c.item.label || c.item.options?.tabLabel || c.item.type) : '');
         dot.type = 'button';
         dot.title = c.item.type;
         dot.setAttribute('aria-label', c.item.type);

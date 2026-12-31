@@ -3550,3 +3550,33 @@ W.gpu = {
     };
   },
 };
+
+// mando-cesar: CPU, RAM and disk as three small tiles inside one card.
+W.systrio = {
+  needs: ['state'],
+  create(box) {
+    const tile = (cls, label) => {
+      const v = h('div', 'st3-v'), s = h('div', 'st3-s'), bar = h('i', 'st3-fill');
+      const el = h('div', 'st3-tile ' + cls, h('div', 'st3-l', label), v, s, h('div', 'st3-bar', bar));
+      return { el, v, s, bar };
+    };
+    const cpu = tile('st3-cpu', 'CPU'), ram = tile('st3-ram', 'RAM'), disk = tile('st3-disk', 'DISCO');
+    box.append(h('div', 'st3-row', cpu.el, ram.el, disk.el));
+    const set = (t, pct, sub) => {
+      const ok = pct != null && isFinite(pct);
+      t.v.replaceChildren(ok ? String(Math.round(pct)) : '–', h('small', null, ok ? '%' : ''));
+      t.s.textContent = sub || '';
+      t.bar.style.width = ok ? Math.max(0, Math.min(100, pct)) + '%' : '0%';
+    };
+    return {
+      update() {
+        const pc = D.state?.pc || {};
+        set(cpu, pc.cpu, pc.cpuTemp != null ? Math.round(pc.cpuTemp) + '°C' : '');
+        set(ram, pc.ramTotalGb ? (pc.ramUsedGb / pc.ramTotalGb) * 100 : null,
+          pc.ramTotalGb ? `${Math.round(pc.ramUsedGb)}/${Math.round(pc.ramTotalGb)} GB` : '');
+        const d = (pc.disks || []).find((x) => x.isSystem) || (pc.disks || [])[0];
+        set(disk, d?.totalGb ? (d.usedGb / d.totalGb) * 100 : null, d?.totalGb ? `${Math.round(d.totalGb - d.usedGb)} GB libres` : '');
+      },
+    };
+  },
+};

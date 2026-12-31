@@ -5082,3 +5082,41 @@ body.controls-top #minBtn { bottom: auto; top: max(28px, calc(env(safe-area-inse
 .pcs-toggle .pcs-arrow { opacity: .7; margin-inline-start: auto; }
 .w-pcswitch:has(.pcs-toggle) { padding: 6px 8px; gap: 2px; }
 .w-pcswitch:has(.pcs-toggle) .pcs-sub { font-size: 10px; text-align: center; }
+/* mando-cesar: Smart Stack "tabs" — named tabs along the top instead of dots */
+.w-stack.stack-tabbed { --stack-dots-room: 30px; }
+.w-stack.stack-tabbed.has-dots .stack-item > .w:not(.w-photos):not(.w-camera):not(.w-image):not(.w-html) {
+  border-bottom: 0 !important; border-top: var(--stack-dots-room) solid transparent !important;
+}
+.w-stack .stack-dots.stack-tabs { top: 6px; bottom: auto; left: 8px; right: 8px; transform: none; filter: none; border: 0; justify-content: flex-start; gap: 4px; padding: 0; height: 24px; }
+.stack-dots.stack-tabs .stack-dot {
+  width: auto; height: 22px; padding: 0 10px; border-radius: 999px; font: inherit; font-size: 11px; font-weight: 600;
+  letter-spacing: .02em; color: var(--muted); background: rgba(var(--card-rgb), .06); opacity: 1; box-shadow: none;
+}
+.stack-dots.stack-tabs .stack-dot.active, .stack-dots.stack-tabs .stack-dot.on {
+  color: var(--bg); background: rgb(var(--ambient)); transform: none; width: auto;
+}
+.stack-dots.stack-tabs .stack-pause { display: none; }
+/* mando-cesar: systrio */
+.w-systrio { padding: 8px; }
+.st3-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 100%; }
+.st3-tile { --c: var(--cpu); position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 8px 10px; border-radius: 12px; background: rgba(var(--card-rgb), .06); overflow: hidden; min-width: 0; }
+.st3-ram { --c: var(--ram); } .st3-disk { --c: var(--disk); }
+.st3-l { font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--c); }
+.st3-v { font-size: 26px; font-weight: 600; line-height: 1.05; }
+.st3-v small { font-size: 12px; color: var(--muted); margin-inline-start: 2px; }
+.st3-s { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st3-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(var(--card-rgb), .08); }
+.st3-fill { display: block; height: 100%; background: var(--c); transition: width .4s ease; }
+/* mando-cesar: the "slate" theme restyled as Automatico.pe (the agent only accepts its own theme ids) — navy #1A1F3A and green #4FB680 */
+body[data-theme="slate"] {
+  --bg: #12162b; --card-rgb: 160, 175, 235; --card-alpha: .07; --card-hi: rgba(160, 175, 235, 0.11);
+  --line: rgba(79, 182, 128, 0.16); --text: #eef1fb; --muted: #9aa3c7; --dim: #6b7499;
+  --cpu: #4FB680; --ram: #8fa2ff; --disk: #c7cfe8; --ambient: 79, 182, 128;
+}
+body[data-theme="slate"]::before {
+  background: radial-gradient(120% 90% at 0% 0%, rgba(79, 182, 128, .10), transparent 55%),
+              radial-gradient(90% 80% at 100% 100%, rgba(26, 31, 58, .9), transparent 60%) !important;
+}
+body[data-theme="slate"] .card { border-radius: 16px; border: 1px solid var(--line); }
+body[data-theme="slate"] .w-title { color: #4FB680; }
