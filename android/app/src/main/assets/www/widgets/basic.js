@@ -1233,7 +1233,7 @@ W.meters = {
     if (ctx?.o?.trio && W.systrio) { box.classList.add('w-systrio'); return W.systrio.create(box, ctx); }
     if (ctx?.o?.frontapp && W.frontapp) { box.classList.add('w-frontapp'); return W.frontapp.create(box, ctx); }
     if (ctx?.o?.captures && W.capturas) { box.classList.add('w-capturas'); return W.capturas.create(box, ctx); }
-    for (const k of ['lupp', 'focos', 'galeria']) if (ctx?.o?.[k] && W[k]) {
+    for (const k of ['lupp', 'luppfull', 'focos', 'galeria']) if (ctx?.o?.[k] && W[k]) {
       box.classList.add('w-' + k);
       try { return W[k].create(box, ctx); } catch (e) { box.textContent = k + ': ' + (e?.message || e); return { update() {} }; }
     }
@@ -3618,7 +3618,9 @@ const NOTE_MAX = 500;
 
 W.note = {
   bare: true, needs: [],
-  create(box, { o, page, w }) {
+  create(box, { o, page, w, ...rest }) {
+    // mando-cesar: the Lupp chat writes its messages through this widget's one allowed write
+    if (o?.luppchat && W.luppchat) { box.classList.add('card', 'w-luppchat'); return W.luppchat.create(box, { o, page, w, ...rest }); }
     const paint = () => {
       const text = String(o.text ?? '');
       box.style.setProperty('--n', o.color || '#fbbf24');

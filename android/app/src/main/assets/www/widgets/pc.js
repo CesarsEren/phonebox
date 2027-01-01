@@ -3779,3 +3779,155 @@ W.galeria = {
     return { update() {}, destroy() { clearInterval(t); urls.forEach((u) => URL.revokeObjectURL(u)); } };
   },
 };
+
+// mando-cesar: Lupp with filters. Movements of this month and the last one come in the "lupp" push; the filters run here.
+const LP_PER = [['hoy', 'Hoy'], ['7d', '7 días'], ['mes', 'Este mes'], ['ant', 'Mes pasado']];
+const LP_TIPO = [['', 'Todo'], ['g', 'Gastos'], ['i', 'Ingresos']];
+W.luppfull = {
+  needs: ['push'],
+  create(box) {
+    const st = { per: 'mes', tipo: '', cat: '', cta: '' };
+    try { Object.assign(st, JSON.parse(localStorage.getItem('lupp-filtros') || '{}')); } catch (_) {}
+    const chips = (list, key) => {
+      const row = h('div', 'lf-chips');
+      const paint = () => [...row.children].forEach((b) => b.classList.toggle('on', b.dataset.v === st[key]));
+      for (const [v, label] of list) {
+        const b = h('button', 'lf-chip', label);
+        b.dataset.v = v;
+        b.onclick = (e) => { e.stopPropagation(); haptic(); st[key] = v; save(); paint(); draw(); };
+        row.append(b);
+      }
+      paint();
+      return row;
+    };
+    const selCat = h('select', 'lf-sel'), selCta = h('select', 'lf-sel');
+    selCat.onchange = () => { st.cat = selCat.value; save(); draw(); };
+    selCta.onchange = () => { st.cta = selCta.value; save(); draw(); };
+    const save = () => { try { localStorage.setItem('lupp-filtros', JSON.stringify(st)); } catch (_) {} };
+    const kpis = h('div', 'lp-head'), cats = h('div', 'lf-cats'), list = h('div', 'lf-list'), foot = h('div', 'lp-foot');
+    box.append(h('div', 'w-title', 'Lupp'),
+      h('div', 'lf-filters', chips(LP_PER, 'per'), chips(LP_TIPO, 'tipo'), selCat, selCta),
+      h('div', 'lf-body', h('div', 'lf-left', kpis, cats), list), foot);
+    const opts = (sel, values, all, cur) => {
+      const key = all + values.join('|');
+      if (sel.dataset.k !== key) {
+        sel.dataset.k = key;
+        sel.replaceChildren(new Option(all, ''), ...values.map((v) => new Option(v, v)));
+      }
+      sel.value = values.includes(cur) ? cur : '';
+    };
+    const range = (hoy) => {
+      const d = new Date(hoy + 'T12:00:00'), iso = (x) => x.toISOString().slice(0, 10);
+      if (st.per === 'hoy') return [hoy, hoy];
+      if (st.per === '7d') { const a = new Date(d); a.setDate(a.getDate() - 6); return [iso(a), hoy]; }
+      if (st.per === 'ant') { const a = new Date(d.getFullYear(), d.getMonth() - 1, 1, 12), b = new Date(d.getFullYear(), d.getMonth(), 0, 12); return [iso(a), iso(b)]; }
+      return [hoy.slice(0, 8) + '01', hoy];
+    };
+    const draw = () => {
+      const v = D.push?.lupp?.data?.value;
+      if (!v?.movs) { kpis.textContent = 'Esperando datos de Lupp…'; return; }
+      const mon = v.moneda;
+      opts(selCat, [...new Set(v.movs.map((m) => m.c).filter(Boolean))].sort(), 'Todas las categorías', st.cat);
+      opts(selCta, [...new Set(v.movs.map((m) => m.a).filter(Boolean))].sort(), 'Todas las cuentas', st.cta);
+      const [a, b] = range(v.hoy || new Date().toISOString().slice(0, 10));
+      const rows = v.movs.filter((m) => m.f >= a && m.f <= b && (!st.tipo || m.t === st.tipo)
+        && (!selCat.value || m.c === selCat.value) && (!selCta.value || m.a === selCta.value));
+      const g = rows.filter((m) => m.t === 'g').reduce((s, m) => s + (+m.m || 0), 0);
+      const i = rows.filter((m) => m.t === 'i').reduce((s, m) => s + (+m.m || 0), 0);
+      kpis.replaceChildren(
+        h('div', 'lp-k', h('span', 'lp-l', 'Gastos'), h('b', 'lp-out', soles(g, mon))),
+        h('div', 'lp-k', h('span', 'lp-l', 'Ingresos'), h('b', 'lp-in', soles(i, mon))),
+        h('div', 'lp-k', h('span', 'lp-l', 'Balance'), h('b', i - g < 0 ? 'lp-out' : 'lp-in', soles(i - g, mon))));
+      const by = {};
+      for (const m of rows) if (m.t === (st.tipo || 'g')) by[m.c || 'Sin categoría'] = (by[m.c || 'Sin categoría'] || 0) + (+m.m || 0);
+      const top = Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 6), max = top[0]?.[1] || 1;
+      const pres = Object.fromEntries((v.presupuestos || []).map((p) => [p.categoria, p]));
+      cats.replaceChildren(h('div', 'lp-l', st.tipo === 'i' ? 'Ingresos por categoría' : 'Gastos por categoría'), ...top.map(([c, tot]) => {
+        const p = st.per === 'mes' && pres[c];
+        const pct = p ? Math.min(100, Math.round(p.porcentaje)) : Math.round(tot / max * 100);
+        const bar = h('div', 'lp-bar'), fill = h('i', p ? (p.porcentaje >= 100 ? 'lp-over' : p.porcentaje >= 80 ? 'lp-warn' : '') : 'lf-plain');
+        fill.style.width = pct + '%';
+        bar.append(fill);
+        const row = h('div', 'lp-row lf-tap', h('div', 'lp-rt', h('span', '', c), h('span', '', soles(tot, mon) + (p ? ' / ' + soles(p.limite, mon) : ''))), bar);
+        row.onclick = (e) => { e.stopPropagation(); haptic(); st.cat = st.cat === c ? '' : c; save(); draw(); };
+        return row;
+      }));
+      list.replaceChildren(...rows.slice(0, 60).map((m) => h('div', 'lf-mov',
+        h('span', 'lf-d', m.f.slice(8) + '/' + m.f.slice(5, 7)),
+        h('span', 'lf-txt', h('b', '', m.d || m.c), h('small', '', [m.c, m.a].filter(Boolean).join(' · '))),
+        h('span', m.t === 'i' ? 'lp-in' : 'lp-out', (m.t === 'i' ? '+' : '−') + soles(m.m, mon)))));
+      if (!rows.length) list.append(h('div', 'lp-foot', 'Sin movimientos con estos filtros'));
+      const upd = new Date(v.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      foot.textContent = `${rows.length} movimientos · ${a} → ${b} · actualizado ${upd}` + (v.total > v.movs.length ? ` · (se muestran los ${v.movs.length} más recientes)` : '');
+    };
+    return { needs: ['push', 'state'], update: draw };
+  },
+};
+
+// mando-cesar: chat to register in Lupp. The message goes into this Note widget's text (the one write the phone may do)
+// as {"id","t"}; pb-lupp-buzon on the computer hands it to pb-danna, which answers in the "lupp-chat" push.
+W.luppchat = {
+  needs: ['push'],
+  create(box, { o, page, w }) {
+    const log = h('div', 'lc-log'), input = h('input', 'lc-in'), send = h('button', 'cap-btn lc-send', 'Enviar');
+    input.placeholder = 'p. ej. almuerzo 18 soles con Yape';
+    input.maxLength = 300;
+    input.enterKeyHint = 'send';
+    const quick = h('div', 'lc-quick', ...['☕ café ', '🍽️ almuerzo ', '🚕 taxi ', '🛒 mercado ', '💵 cobré '].map((q) => {
+      const b = h('button', 'lf-chip', q.trim());
+      b.onclick = (e) => { e.stopPropagation(); input.value = q.replace(/^\S+\s/, ''); input.focus(); };
+      return b;
+    }));
+    box.append(h('div', 'w-title', 'Chat Lupp'), log, quick, h('div', 'lc-bar', input, send));
+    const mine = [];
+    const post = async (texto) => {
+      const id = Date.now().toString(36);
+      mine.push({ id, de: 'yo', t: texto, at: Date.now(), local: true });
+      paint();
+      const text = JSON.stringify({ id, t: texto.slice(0, 400) });
+      const mark = configMark();
+      const r = await api('/widget/' + encodeURIComponent(page.id) + '/' + encodeURIComponent(w.id) + '/note?text=' + encodeURIComponent(text), 'POST', 8000);
+      o.text = text;
+      if (!configReadSince(mark)) {
+        const saved = (cfg.pages || []).find((p) => p.id === page.id)?.widgets?.find((x) => x.id === w.id);
+        if (saved) { saved.options = { ...(saved.options || {}), text }; store.set('cfg', cfg); }
+        localWriteStored(r?.version);
+      } else { localWriteStored(); void loadConfig(); }
+    };
+    const submit = async () => {
+      const texto = input.value.trim();
+      if (!texto) return;
+      haptic();
+      input.value = '';
+      send.disabled = true;
+      try { await post(texto); } catch (_) { toast('La PC no respondió', 'err'); }
+      send.disabled = false;
+    };
+    send.onclick = (e) => { e.stopPropagation(); submit(); };
+    input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
+    input.onclick = (e) => e.stopPropagation();
+    // the phone's keyboard covers almost the whole landscape screen: while typing, the bar sits at the very top
+    input.onfocus = () => document.body.classList.add('lc-typing');
+    input.onblur = () => setTimeout(() => document.body.classList.remove('lc-typing'), 150);
+    let last = '';
+    const paint = () => {
+      const items = D.push?.['lupp-chat']?.data?.value?.items || [];
+      const ids = new Set(items.map((x) => x.id));
+      const all = [...items, ...mine.filter((m) => !ids.has(m.id))];
+      const key = JSON.stringify(all);
+      if (key === last) return;
+      last = key;
+      log.replaceChildren(...(all.length ? all : [{ de: 'lupp', t: 'Escríbeme un gasto o ingreso y lo registro en Lupp. También puedes preguntar «¿cuánto gasté en comida esta semana?».' }]).map((m) => {
+        const b = h('div', 'lc-msg lc-' + m.de + (m.pend || m.local ? ' lc-pend' : ''), m.pend ? 'Pensando…' : m.local ? m.t + ' ⏳' : m.t);
+        if (m.mov) {
+          const undo = h('button', 'lc-undo', 'Deshacer');
+          undo.onclick = async (e) => { e.stopPropagation(); haptic(); undo.disabled = true; try { await post('/deshacer ' + m.mov); } catch (_) { toast('La PC no respondió', 'err'); } };
+          b.append(undo);
+        }
+        return b;
+      }));
+      log.scrollTop = log.scrollHeight;
+    };
+    return { needs: ['push', 'state'], update: paint };
+  },
+};
