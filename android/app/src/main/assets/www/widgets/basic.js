@@ -1232,6 +1232,7 @@ W.meters = {
     // mando-cesar: options.trio draws CPU, RAM and disk as three tiles (widgets/pc.js), under a type the agent knows
     if (ctx?.o?.trio && W.systrio) { box.classList.add('w-systrio'); return W.systrio.create(box, ctx); }
     if (ctx?.o?.frontapp && W.frontapp) { box.classList.add('w-frontapp'); return W.frontapp.create(box, ctx); }
+    if (ctx?.o?.captures && W.capturas) { box.classList.add('w-capturas'); return W.capturas.create(box, ctx); }
     box.style.setProperty('--c', cssVar('--ram'));
     const up = h('span', 's-name');
     const gpuPicker = h('select', 'meters-gpu-picker');

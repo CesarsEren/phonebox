@@ -5131,3 +5131,12 @@ body[data-theme="slate"] .w-title { color: #4FB680; }
 .fa-cell + .fa-cell .fa-l { color: var(--ram); }
 .fa-v { font-size: 18px; font-weight: 600; white-space: nowrap; }
 .fa-v small { font-size: 10px; color: var(--muted); margin-inline-start: 2px; }
+/* mando-cesar: capturas */
+.w-capturas { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.cap-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.cap-img { flex: 1; min-height: 0; width: 100%; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.cap-info { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cap-btn { border: 0; border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 13px; font-weight: 600;
+  color: var(--bg); background: rgb(var(--ambient)); cursor: pointer; }
+.cap-btn:disabled { opacity: .5; }
+.cap-btn:active { transform: scale(.97); }

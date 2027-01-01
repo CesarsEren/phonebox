@@ -1906,6 +1906,30 @@ class MainActivity : Activity(), SensorEventListener {
     inner class Bridge {
         private fun ok(key: String) = key == bridgeKey
 
+        /** mando-cesar: saves a picture (base64 JPEG/PNG) to the phone's gallery, in Pictures/PhoneBox. Android 10+. */
+        @JavascriptInterface
+        fun saveImage(key: String, name: String, base64: String): Boolean {
+            if (!ok(key) || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+            return runCatching {
+                val bytes = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+                val png = bytes.size > 3 && bytes[1] == 'P'.code.toByte() && bytes[2] == 'N'.code.toByte()
+                val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifEmpty { "captura" }
+                val values = android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, safe)
+                    put(android.provider.MediaStore.Images.Media.MIME_TYPE, if (png) "image/png" else "image/jpeg")
+                    put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/PhoneBox")
+                    put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val resolver = applicationContext.contentResolver
+                val uri = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+                resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+                values.clear()
+                values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                true
+            }.getOrDefault(false)
+        }
+
         @JavascriptInterface
         fun weatherLocation(key: String): String {
             if (!ok(key) || !resumed || destroyed) return ""

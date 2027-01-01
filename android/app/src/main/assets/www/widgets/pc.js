@@ -3603,3 +3603,64 @@ W.frontapp = {
     };
   },
 };
+
+// mando-cesar: screenshots of the computer. "Capturar" runs the pb-shot shortcut; pb-captura on the computer saves the
+// screen, uploads it as the picture of the hidden page "pb-captura" and pushes "captura" {at, name, rev}. Each new one
+// is fetched from /api/wallpaper?page=pb-captura and saved to the phone's gallery (Pictures/PhoneBox).
+W.capturas = {
+  needs: ['push'],
+  create(box) {
+    const img = h('img', 'cap-img'), info = h('div', 'cap-info', 'Toca Capturar'), btn = h('button', 'cap-btn', '📸 Capturar');
+    img.alt = '';
+    img.hidden = true;
+    box.append(h('div', 'w-title', 'Capturas'), h('div', 'cap-body', img, info), btn);
+    const KEY = 'pb-captura-saved:' + (pairedPcs().find((p) => p.active)?.id || 'pc');
+    let busy = false, lastUrl = '';
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      haptic();
+      btn.disabled = true;
+      info.textContent = 'Capturando…';
+      try { await api('/run/pb-shot', 'POST', 8000); } catch (_) { info.textContent = 'La PC no respondió'; }
+      setTimeout(() => { btn.disabled = false; }, 1500);
+    });
+    const toB64 = (blob) => new Promise((ok, fail) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result).split(',')[1] || '');
+      r.onerror = fail;
+      r.readAsDataURL(blob);
+    });
+    const fetchShot = async (v) => {
+      if (busy) return;
+      busy = true;
+      try {
+        const r = await fetch(API + '/wallpaper?page=pb-captura&v=' + encodeURIComponent(v.rev || v.at), { headers: PANEL_HEADERS, cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const blob = await r.blob();
+        if (lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl = URL.createObjectURL(blob);
+        img.src = lastUrl;
+        img.hidden = false;
+        let saved = false;
+        const already = (() => { try { return localStorage.getItem(KEY) === String(v.at); } catch (_) { return false; } })();
+        if (!already && bridge?.saveImage) saved = bridge.saveImage(v.name || 'captura.jpg', await toB64(blob));
+        if (saved) { try { localStorage.setItem(KEY, String(v.at)); } catch (_) {} }
+        const when = new Date(v.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        info.textContent = saved ? `${when} · guardada en Galería › PhoneBox` : already ? `${when} · ya está en la galería` : `${when} · no se pudo guardar`;
+        if (saved) toast('Captura guardada en el celular', 'ok');
+      } catch (_) {
+        info.textContent = 'No se pudo traer la captura';
+      } finally { busy = false; }
+    };
+    let seen = null;
+    return {
+      update() {
+        const v = D.push?.captura?.data?.value;
+        if (!v || !v.at || v.at === seen) return;
+        seen = v.at;
+        fetchShot(v);
+      },
+      destroy() { if (lastUrl) URL.revokeObjectURL(lastUrl); },
+    };
+  },
+};
