@@ -1233,6 +1233,10 @@ W.meters = {
     if (ctx?.o?.trio && W.systrio) { box.classList.add('w-systrio'); return W.systrio.create(box, ctx); }
     if (ctx?.o?.frontapp && W.frontapp) { box.classList.add('w-frontapp'); return W.frontapp.create(box, ctx); }
     if (ctx?.o?.captures && W.capturas) { box.classList.add('w-capturas'); return W.capturas.create(box, ctx); }
+    for (const k of ['lupp', 'focos', 'galeria']) if (ctx?.o?.[k] && W[k]) {
+      box.classList.add('w-' + k);
+      try { return W[k].create(box, ctx); } catch (e) { box.textContent = k + ': ' + (e?.message || e); return { update() {} }; }
+    }
     box.style.setProperty('--c', cssVar('--ram'));
     const up = h('span', 's-name');
     const gpuPicker = h('select', 'meters-gpu-picker');

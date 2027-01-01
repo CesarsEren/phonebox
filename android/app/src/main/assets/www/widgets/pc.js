@@ -3664,3 +3664,118 @@ W.capturas = {
     };
   },
 };
+
+// mando-cesar: Lupp (finanzas del mes), pushed by pb-danna as "lupp" every 5 min. Read-only.
+const soles = (n, m) => (m === 'USD' ? '$ ' : 'S/ ') + Number(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+W.lupp = {
+  needs: ['push'],
+  create(box) {
+    const head = h('div', 'lp-head'), bars = h('div', 'lp-bars'), foot = h('div', 'lp-foot');
+    box.append(h('div', 'w-title', 'Lupp · este mes'), head, bars, foot);
+    return {
+      update() {
+        const v = D.push?.lupp?.data?.value;
+        if (!v) { head.textContent = 'Esperando datos de Lupp…'; return; }
+        head.replaceChildren(
+          h('div', 'lp-k', h('span', 'lp-l', 'Gastos'), h('b', 'lp-out', soles(v.gastos, v.moneda))),
+          h('div', 'lp-k', h('span', 'lp-l', 'Ingresos'), h('b', 'lp-in', soles(v.ingresos, v.moneda))),
+          h('div', 'lp-k', h('span', 'lp-l', 'Balance'), h('b', v.balance < 0 ? 'lp-out' : 'lp-in', soles(v.balance, v.moneda))));
+        bars.replaceChildren(...(v.presupuestos || []).map((p) => {
+          const pct = Math.max(0, Math.min(100, Math.round(p.porcentaje || 0)));
+          const bar = h('div', 'lp-bar'), fill = h('i', pct >= 100 ? 'lp-over' : pct >= 80 ? 'lp-warn' : '');
+          fill.style.width = pct + '%';
+          bar.append(fill);
+          return h('div', 'lp-row', h('div', 'lp-rt', h('span', '', p.categoria), h('span', '', `${soles(p.gastado, v.moneda)} / ${soles(p.limite, v.moneda)}`)), bar);
+        }));
+        const top = (v.top || []).slice(0, 3).map((x) => `${x.nombre} ${soles(x.total, v.moneda)}`).join(' · ');
+        foot.textContent = top ? 'Más gasto: ' + top : '';
+      },
+    };
+  },
+};
+
+// mando-cesar: focos WiZ of Danna, pushed by pb-danna as "focos"; a tap toggles one with the shortcut foco-<name> (or foco-todos).
+W.focos = {
+  needs: ['push'],
+  create(box) {
+    const list = h('div', 'fc-list');
+    box.append(h('div', 'w-title', 'Casa · focos'), list);
+    const pending = new Set();
+    const run = async (id, el) => {
+      haptic();
+      el.classList.add('fc-busy');
+      pending.add(id);
+      try { await api('/run/' + encodeURIComponent(id), 'POST', 12000); } catch (_) { toast('Danna no respondió', 'err'); }
+      pending.delete(id);
+      el.classList.remove('fc-busy');
+    };
+    return {
+      update() {
+        const f = D.push?.focos?.data?.value?.focos;
+        if (!f) { list.textContent = 'Esperando a Danna…'; return; }
+        const btn = (name, on, sub, id) => {
+          const b = h('button', 'fc-b' + (on ? ' fc-on' : '') + (pending.has(id) ? ' fc-busy' : ''), h('span', 'fc-i', on ? '💡' : '○'),
+            h('span', 'fc-n', name), h('span', 'fc-s', sub));
+          b.addEventListener('click', (e) => { e.stopPropagation(); run(id, b); });
+          return b;
+        };
+        const anyOn = f.some((x) => x.encendido);
+        list.replaceChildren(btn('Todos', anyOn, anyOn ? 'apagar' : 'encender', 'foco-todos'),
+          ...f.map((x) => btn(x.nombre, x.encendido, x.encendido ? (x.brillo ?? '') + '%' : 'apagado', 'foco-' + x.nombre)));
+      },
+    };
+  },
+};
+
+// mando-cesar: gallery of this computer's screenshots (~/Imágenes/PhoneBox, the agent's photo folder). Tap one to see
+// it large; "Guardar" puts it in the phone's gallery.
+W.galeria = {
+  create(box) {
+    const grid = h('div', 'gl-grid'), note = h('div', 'gl-note', 'Cargando…');
+    box.append(h('div', 'w-title', 'Galería de capturas'), grid, note);
+    const urls = [];
+    let shown = '';
+    const load = async (id) => {
+      const r = await fetch(API + '/photos/' + encodeURIComponent(id), { headers: PANEL_HEADERS });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    };
+    const open = async (id, url) => {
+      const big = h('img', 'gl-big'), save = h('button', 'cap-btn', '💾 Guardar en el celular'), close = h('button', 'gl-x', '✕');
+      big.src = url;
+      const layer = h('div', 'gl-layer', big, h('div', 'gl-acts', save, close));
+      close.addEventListener('click', () => layer.remove());
+      big.addEventListener('click', () => layer.remove());
+      save.addEventListener('click', async () => {
+        haptic();
+        try {
+          const blob = await load(id);
+          const b64 = await new Promise((ok, fail) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = fail; fr.readAsDataURL(blob); });
+          const ok = bridge?.saveImage?.('captura-' + id.slice(0, 10) + '.jpg', b64);
+          toast(ok ? 'Guardada en Galería › PhoneBox' : 'No se pudo guardar', ok ? 'ok' : 'err');
+        } catch (_) { toast('No se pudo traer la imagen', 'err'); }
+      });
+      document.body.append(layer);
+    };
+    const refresh = async () => {
+      let list;
+      try { list = await api('/photos', 'GET', 8000); } catch (_) { note.textContent = 'La PC no respondió'; return; }
+      if (list.scanning && !(list.ids || []).length) { note.textContent = 'Buscando…'; setTimeout(refresh, 2000); return; }
+      const ids = (list.ids || []).slice(-12).reverse();
+      const sig = ids.join(',');
+      if (sig === shown) return;
+      shown = sig;
+      urls.splice(0).forEach((u) => URL.revokeObjectURL(u));
+      note.textContent = ids.length ? `${(list.ids || []).length} capturas · toca una para verla` : (list.scanning ? 'Buscando…' : 'Aún no hay capturas');
+      grid.replaceChildren(...ids.map((id) => {
+        const im = h('img', 'gl-th');
+        im.alt = '';
+        load(id).then((b) => { const u = URL.createObjectURL(b); urls.push(u); im.src = u; im.onclick = (e) => { e.stopPropagation(); open(id, u); }; }).catch(() => {});
+        return im;
+      }));
+    };
+    refresh();
+    const t = setInterval(refresh, 30000);
+    return { update() {}, destroy() { clearInterval(t); urls.forEach((u) => URL.revokeObjectURL(u)); } };
+  },
+};

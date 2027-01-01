@@ -9,7 +9,10 @@ import { W } from '../registry.js';
 // the agent answers only for a widget that has the option on.
 W.photos = {
   needs: ['tick'],
-  create(box, { o, page, w }) {
+  create(box, ctx) {
+    // mando-cesar: the screenshot gallery is a Photo frame for the agent (so it serves the folder) drawn as a grid
+    if (ctx?.o?.galeria && W.galeria) { box.classList.add('w-galeria'); return W.galeria.create(box, ctx); }
+    const { o, page, w } = ctx;
     const every = Math.max(5, Math.min(3600, +o.interval || 30)) * 1000;
     const fit = o.fit === 'contain' ? 'contain' : 'cover';
     box.classList.add('pf');
