@@ -3869,17 +3869,17 @@ W.luppfull = {
 W.luppchat = {
   needs: ['push'],
   create(box, { o, page, w }) {
-    const log = h('div', 'lc-log'), input = h('input', 'lc-in'), send = h('button', 'cap-btn lc-send', 'Enviar');
-    input.placeholder = 'p. ej. almuerzo 18 soles con Yape';
-    input.maxLength = 300;
-    input.enterKeyHint = 'send';
-    const quick = h('div', 'lc-quick', ...['☕ café ', '🍽️ almuerzo ', '🚕 taxi ', '🛒 mercado ', '💵 cobré '].map((q) => {
-      const b = h('button', 'lf-chip', q.trim());
-      b.onclick = (e) => { e.stopPropagation(); input.value = q.replace(/^\S+\s/, ''); input.focus(); };
-      return b;
-    }));
-    box.append(h('div', 'w-title', 'Chat Lupp'), log, quick, h('div', 'lc-bar', input, send));
+    // the card: the last messages as a preview; a tap opens the chat over the whole screen
+    const prev = h('div', 'lc-prev'), open = h('button', 'cap-btn lc-open', '💬 Abrir chat');
+    box.append(h('div', 'w-title', 'Chat Lupp'), prev, open);
     const mine = [];
+    let layer = null, log = null, input = null, last = '';
+    const items = () => {
+      const got = D.push?.['lupp-chat']?.data?.value?.items || [];
+      const ids = new Set(got.map((x) => x.id));
+      return [...got, ...mine.filter((m) => !ids.has(m.id))];
+    };
+    const HELLO = { de: 'lupp', t: 'Escríbeme un gasto o ingreso y lo registro en Lupp. También puedes preguntar «¿cuánto gasté en comida esta semana?».' };
     const post = async (texto) => {
       const id = Date.now().toString(36);
       mine.push({ id, de: 'yo', t: texto, at: Date.now(), local: true });
@@ -3894,40 +3894,64 @@ W.luppchat = {
         localWriteStored(r?.version);
       } else { localWriteStored(); void loadConfig(); }
     };
-    const submit = async () => {
-      const texto = input.value.trim();
-      if (!texto) return;
-      haptic();
-      input.value = '';
-      send.disabled = true;
-      try { await post(texto); } catch (_) { toast('La PC no respondió', 'err'); }
-      send.disabled = false;
+    const bubble = (m, full) => {
+      const text = m.pend ? 'Pensando…' : m.local ? m.t + ' ⏳' : m.t;
+      const b = h('div', 'lc-msg lc-' + m.de + (m.pend || m.local ? ' lc-pend' : ''), full ? text : text.split('\n')[0]);
+      if (full && m.at) b.append(h('small', 'lc-time', new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })));
+      if (full && m.mov) {
+        const undo = h('button', 'lc-undo', 'Deshacer');
+        undo.onclick = async (e) => { e.stopPropagation(); haptic(); undo.disabled = true; try { await post('/deshacer ' + m.mov); } catch (_) { toast('La PC no respondió', 'err'); } };
+        b.append(undo);
+      }
+      return b;
     };
-    send.onclick = (e) => { e.stopPropagation(); submit(); };
-    input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
-    input.onclick = (e) => e.stopPropagation();
-    // the phone's keyboard covers almost the whole landscape screen: while typing, the bar sits at the very top
-    input.onfocus = () => document.body.classList.add('lc-typing');
-    input.onblur = () => setTimeout(() => document.body.classList.remove('lc-typing'), 150);
-    let last = '';
+    const close = () => { layer?.remove(); layer = log = input = null; document.body.classList.remove('lc-typing'); last = ''; };
+    const openChat = () => {
+      if (layer) return;
+      haptic();
+      log = h('div', 'lc-log');
+      input = h('input', 'lc-in');
+      input.placeholder = 'p. ej. almuerzo 18 soles con Yape';
+      input.maxLength = 300;
+      input.enterKeyHint = 'send';
+      const send = h('button', 'cap-btn lc-send', 'Enviar'), x = h('button', 'gl-x', '✕');
+      const submit = async () => {
+        const texto = input.value.trim();
+        if (!texto) return;
+        haptic();
+        input.value = '';
+        send.disabled = true;
+        try { await post(texto); } catch (_) { toast('La PC no respondió', 'err'); }
+        send.disabled = false;
+      };
+      send.onclick = submit;
+      input.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
+      input.onfocus = () => document.body.classList.add('lc-typing');
+      input.onblur = () => setTimeout(() => document.body.classList.remove('lc-typing'), 150);
+      x.onclick = close;
+      const quick = h('div', 'lc-quick', ...['☕ café ', '🍽️ almuerzo ', '🚕 taxi ', '🛒 mercado ', '⛽ gasolina ', '💵 cobré '].map((q) => {
+        const b = h('button', 'lf-chip', q.trim());
+        b.onclick = () => { input.value = q.replace(/^\S+\s/, ''); input.focus(); };
+        return b;
+      }));
+      layer = h('div', 'lc-layer',
+        h('div', 'lc-head', h('span', 'lc-avatar', '💰'), h('div', 'lc-who', h('b', '', 'Lupp'), h('small', '', 'registra y consulta tus finanzas')), x),
+        log, quick, h('div', 'lc-bar', input, send));
+      document.body.append(layer);
+      paint();
+    };
+    box.onclick = (e) => { e.stopPropagation(); openChat(); };
     const paint = () => {
-      const items = D.push?.['lupp-chat']?.data?.value?.items || [];
-      const ids = new Set(items.map((x) => x.id));
-      const all = [...items, ...mine.filter((m) => !ids.has(m.id))];
+      const all = items();
+      const shown = all.length ? all : [HELLO];
+      prev.replaceChildren(...shown.slice(-4).map((m) => bubble(m, false)));
+      if (!log) return;
       const key = JSON.stringify(all);
       if (key === last) return;
       last = key;
-      log.replaceChildren(...(all.length ? all : [{ de: 'lupp', t: 'Escríbeme un gasto o ingreso y lo registro en Lupp. También puedes preguntar «¿cuánto gasté en comida esta semana?».' }]).map((m) => {
-        const b = h('div', 'lc-msg lc-' + m.de + (m.pend || m.local ? ' lc-pend' : ''), m.pend ? 'Pensando…' : m.local ? m.t + ' ⏳' : m.t);
-        if (m.mov) {
-          const undo = h('button', 'lc-undo', 'Deshacer');
-          undo.onclick = async (e) => { e.stopPropagation(); haptic(); undo.disabled = true; try { await post('/deshacer ' + m.mov); } catch (_) { toast('La PC no respondió', 'err'); } };
-          b.append(undo);
-        }
-        return b;
-      }));
+      log.replaceChildren(...shown.map((m) => bubble(m, true)));
       log.scrollTop = log.scrollHeight;
     };
-    return { needs: ['push', 'state'], update: paint };
+    return { needs: ['push', 'state'], update: paint, destroy: close };
   },
 };
