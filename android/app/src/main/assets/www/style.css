@@ -5220,5 +5220,17 @@ body.lc-typing .lc-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 99
   .lf-sel { max-width: 48%; }
   .gl-grid { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 180px; }
   .lc-layer .lc-msg { max-width: 85%; }
-  .w-systrio .st3-v { font-size: 20px; }
+  .w-systrio .st3-v { font-size: 30px; }
+  .w-systrio .st3-tile { justify-content: center; padding-inline: 12px; }
+  .cap-img { object-fit: contain; background: rgba(0,0,0,.25); }
+  .w-lupp .lp-bars { justify-content: space-evenly; }
+  .w-focos:not(.fc-compact) .fc-list { flex: 1; align-content: stretch; grid-auto-rows: 1fr; }
+  .w-focos:not(.fc-compact) .fc-b { grid-template-columns: 1fr; grid-template-rows: 1fr auto auto; justify-items: center; text-align: center; padding: 10px 6px; }
+  .w-focos:not(.fc-compact) .fc-i { grid-row: auto; font-size: 34px; }
+  .w-focos:not(.fc-compact) .fc-n { font-size: 15px; }
 }
+/* mando-cesar: focos en una fila (Mando vertical) */
+.w-focos.fc-compact { padding: 6px 8px; }
+.w-focos.fc-compact .w-title { display: none; }
+.w-focos.fc-compact .fc-list { height: 100%; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); align-content: stretch; }
+.w-focos.fc-compact .fc-b { padding: 4px 8px; }

@@ -3697,8 +3697,9 @@ W.lupp = {
 // mando-cesar: focos WiZ of Danna, pushed by pb-danna as "focos"; a tap toggles one with the shortcut foco-<name> (or foco-todos).
 W.focos = {
   needs: ['push'],
-  create(box) {
+  create(box, ctx) {
     const list = h('div', 'fc-list');
+    if (ctx?.o?.compact) box.classList.add('fc-compact');
     box.append(h('div', 'w-title', 'Casa · focos'), list);
     const pending = new Set();
     const run = async (id, el) => {
